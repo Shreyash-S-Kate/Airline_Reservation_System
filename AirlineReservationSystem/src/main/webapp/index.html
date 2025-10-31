@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Airline Reservation System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { padding: 20px; }
+        .flight-card { margin-bottom: 20px; }
+        .search-box { background-color: #f8f9fa; padding: 20px; border-radius: 5px; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-center mb-4">Airline Reservation System</h1>
+        
+        <div class="search-box">
+            <h3>Search Flights</h3>
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">From</label>
+                    <input type="text" id="from" class="form-control" placeholder="City or Airport">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">To</label>
+                    <input type="text" id="to" class="form-control" placeholder="City or Airport">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Date</label>
+                    <input type="date" id="date" class="form-control">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Passengers</label>
+                    <select id="passengers" class="form-select">
+                        <option value="1">1 Passenger</option>
+                        <option value="2">2 Passengers</option>
+                        <option value="3">3 Passengers</option>
+                        <option value="4">4 Passengers</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button class="btn btn-primary w-100" onclick="searchFlights()">Search Flights</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="flight-type-selector text-center mb-4">
+            <div class="btn-group" role="group">
+                <input type="radio" class="btn-check" name="flightType" id="allFlights" autocomplete="off" checked>
+                <label class="btn btn-outline-primary" for="allFlights">All Flights</label>
+                
+                <input type="radio" class="btn-check" name="flightType" id="domesticFlights" autocomplete="off">
+                <label class="btn btn-outline-primary" for="domesticFlights">Domestic</label>
+                
+                <input type="radio" class="btn-check" name="flightType" id="internationalFlights" autocomplete="off">
+                <label class="btn btn-outline-primary" for="internationalFlights">International</label>
+            </div>
+        </div>
+
+        <div id="flightsList">
+            <!-- Flight cards will be dynamically inserted here -->
+            <div class="text-center text-muted">
+                <p>Search for flights to see available options</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Booking Modal -->
+    <div class="modal fade" id="bookingModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Book Flight</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="bookingForm">
+                        <input type="hidden" id="flightId">
+                        <div class="mb-3">
+                            <label for="passengerName" class="form-label">Full Name</label>
+                            <input type="text" class="form-control" id="passengerName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="passengerEmail" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="passengerEmail" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="seatCount" class="form-label">Number of Seats</label>
+                            <input type="number" class="form-control" id="seatCount" min="1" value="1" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Total Amount: $<span id="totalAmount">0.00</span></label>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" onclick="confirmBooking()">Confirm Booking</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Sample flight data (in a real app, this would come from a server)
+        const sampleFlights = [
+            {
+                id: 1,
+                flightNumber: 'AI101',
+                source: 'New York',
+                destination: 'London',
+                departureTime: '08:00 AM',
+                arrivalTime: '08:00 PM',
+                availableSeats: 120,
+                totalSeats: 200,
+                price: 899.99,
+                flightType: 'INTERNATIONAL'
+            },
+            {
+                id: 2,
+                flightNumber: 'UA456',
+                source: 'Chicago',
+                destination: 'Los Angeles',
+                departureTime: '10:30 AM',
+                arrivalTime: '01:15 PM',
+                availableSeats: 85,
+                totalSeats: 150,
+                price: 249.99,
+                flightType: 'DOMESTIC'
+            },
+            {
+                id: 3,
+                flightNumber: 'DL789',
+                source: 'Miami',
+                destination: 'Seattle',
+                departureTime: '02:15 PM',
+                arrivalTime: '07:45 PM',
+                availableSeats: 45,
+                totalSeats: 180,
+                price: 329.99,
+                flightType: 'DOMESTIC'
+            },
+            {
+                id: 4,
+                flightNumber: 'AF202',
+                source: 'Paris',
+                destination: 'Tokyo',
+                departureTime: '09:30 PM',
+                arrivalTime: '05:30 AM',
+                availableSeats: 65,
+                totalSeats: 220,
+                price: 1299.99,
+                flightType: 'INTERNATIONAL'
+            }
+        ];
+
+        let currentFlightPrice = 0;
+
+        function searchFlights() {
+            const from = document.getElementById('from').value.toLowerCase();
+            const to = document.getElementById('to').value.toLowerCase();
+            const date = document.getElementById('date').value;
+            const passengers = document.getElementById('passengers').value;
+            const flightType = document.querySelector('input[name="flightType"]:checked').id;
+            
+            // In a real app, you would make an AJAX call to your backend here
+            // For now, we'll filter the sample data
+            let filteredFlights = sampleFlights.filter(flight => {
+                const matchesSource = !from || flight.source.toLowerCase().includes(from);
+                const matchesDestination = !to || flight.destination.toLowerCase().includes(to);
+                const matchesType = 
+                    flightType === 'allFlights' || 
+                    (flightType === 'domesticFlights' && flight.flightType === 'DOMESTIC') ||
+                    (flightType === 'internationalFlights' && flight.flightType === 'INTERNATIONAL');
+                
+                return matchesSource && matchesDestination && matchesType;
+            });
+            
+            displayFlights(filteredFlights);
+        }
+
+        function displayFlights(flights) {
+            const flightsList = document.getElementById('flightsList');
+            
+            if (flights.length === 0) {
+                flightsList.innerHTML = `
+                    <div class="alert alert-warning" role="alert">
+                        No flights found matching your criteria. Please try different search parameters.
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            flights.forEach(flight => {
+                const badgeClass = flight.flightType === 'DOMESTIC' ? 'bg-primary' : 'bg-success';
+                
+                html += `
+                    <div class="card flight-card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="card-title mb-0">${flight.source} to ${flight.destination}</h5>
+                                <span class="badge ${badgeClass}">${flight.flightType}</span>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-2">
+                                    <h6>${flight.flightNumber}</h6>
+                                    <small class="text-muted">Flight</small>
+                                </div>
+                                <div class="col-md-2">
+                                    <h6>${flight.departureTime}</h6>
+                                    <small class="text-muted">Departure</small>
+                                </div>
+                                <div class="col-md-2">
+                                    <h6>${flight.arrivalTime}</h6>
+                                    <small class="text-muted">Arrival</small>
+                                </div>
+                                <div class="col-md-2">
+                                    <h6>${flight.availableSeats}/${flight.totalSeats}</h6>
+                                    <small class="text-muted">Seats Available</small>
+                                </div>
+                                <div class="col-md-2">
+                                    <h5>$${flight.price.toFixed(2)}</h5>
+                                    <small class="text-muted">per person</small>
+                                </div>
+                                <div class="col-md-2 d-flex align-items-center">
+                                    <button class="btn btn-primary w-100" 
+                                            onclick="openBookingModal(${flight.id}, ${flight.price})">
+                                        Book Now
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            flightsList.innerHTML = html;
+        }
+
+        function openBookingModal(flightId, price) {
+            document.getElementById('flightId').value = flightId;
+            currentFlightPrice = price;
+            document.getElementById('seatCount').value = 1;
+            document.getElementById('totalAmount').textContent = price.toFixed(2);
+            
+            const modal = new bootstrap.Modal(document.getElementById('bookingModal'));
+            modal.show();
+        }
+
+        function confirmBooking() {
+            const passengerName = document.getElementById('passengerName').value;
+            const passengerEmail = document.getElementById('passengerEmail').value;
+            const seatCount = parseInt(document.getElementById('seatCount').value);
+            const totalAmount = currentFlightPrice * seatCount;
+            
+            if (!passengerName || !passengerEmail) {
+                alert('Please fill in all required fields');
+                return;
+            }
+            
+            // In a real app, you would make an AJAX call to your backend here
+            alert(`Booking confirmed!\n\n` +
+                  `Name: ${passengerName}\n` +
+                  `Email: ${passengerEmail}\n` +
+                  `Seats: ${seatCount}\n` +
+                  `Total Amount: $${totalAmount.toFixed(2)}\n\n` +
+                  `Thank you for your booking!`);
+            
+            // Close the modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('bookingModal'));
+            modal.hide();
+            
+            // Reset the form
+            document.getElementById('bookingForm').reset();
+        }
+
+        // Update total amount when seat count changes
+        document.getElementById('seatCount').addEventListener('input', function() {
+            const seatCount = parseInt(this.value) || 0;
+            const total = currentFlightPrice * seatCount;
+            document.getElementById('totalAmount').textContent = total.toFixed(2);
+        });
+
+        // Add event listeners for flight type radio buttons
+        document.querySelectorAll('input[name="flightType"]').forEach(radio => {
+            radio.addEventListener('change', searchFlights);
+        });
+
+        // Initialize with some sample data
+        displayFlights(sampleFlights);
+    </script>
+</body>
+</html>
